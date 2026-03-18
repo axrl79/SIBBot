@@ -4,12 +4,27 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Calendar } from 'lucide-react';
 import { EventRegistrationModal } from './event-registration-modal';
+import { EventEditModal } from './event-edit-modal';
+import { EventDeleteModal } from './event-delete-modal';
 import { EventsTable } from './events-table';
-import { useEvents } from '@/context/events-context';
+import { type Event, useEvents } from '@/context/events-context';
 
 export function EventsTab() {
-  const [modalOpen, setModalOpen] = useState(false);
-  const { events } = useEvents();
+  const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
+  const { events, loading } = useEvents();
+
+  const handleEditEvent = (event: Event) => {
+    setSelectedEvent(event);
+    setEditModalOpen(true);
+  };
+
+  const handleDeleteEvent = (event: Event) => {
+    setSelectedEvent(event);
+    setDeleteModalOpen(true);
+  };
 
   return (
     <div className="space-y-6">
@@ -24,8 +39,8 @@ export function EventsTab() {
           </p>
         </div>
         <Button
-          onClick={() => setModalOpen(true)}
-          className="bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary/80 text-primary-foreground gap-2 shadow-lg hover:shadow-xl transition-all"
+          onClick={() => setCreateModalOpen(true)}
+          className="bg-linear-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary/80 text-primary-foreground gap-2 shadow-lg hover:shadow-xl transition-all"
         >
           <Calendar className="w-5 h-5" />
           Crear Evento
@@ -34,17 +49,17 @@ export function EventsTab() {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-3 gap-4">
-        <div className="bg-gradient-to-br from-primary/5 to-primary/10 border border-primary/20 rounded-xl p-4 hover:border-primary/40 transition-colors">
+        <div className="bg-linear-to-br from-primary/5 to-primary/10 border border-primary/20 rounded-xl p-4 hover:border-primary/40 transition-colors">
           <p className="text-xs font-medium text-muted-foreground mb-1">Eventos Totales</p>
           <p className="text-3xl font-bold text-primary">{events.length}</p>
         </div>
-        <div className="bg-gradient-to-br from-secondary/5 to-secondary/10 border border-secondary/20 rounded-xl p-4">
+        <div className="bg-linear-to-br from-secondary/5 to-secondary/10 border border-secondary/20 rounded-xl p-4">
           <p className="text-xs font-medium text-muted-foreground mb-1">Próximos</p>
           <p className="text-3xl font-bold text-secondary">
             {events.filter((e) => new Date(e.fechaInicio) > new Date()).length}
           </p>
         </div>
-        <div className="bg-gradient-to-br from-accent/5 to-accent/10 border border-accent/20 rounded-xl p-4">
+        <div className="bg-linear-to-br from-accent/5 to-accent/10 border border-accent/20 rounded-xl p-4">
           <p className="text-xs font-medium text-muted-foreground mb-1">Vencidos</p>
           <p className="text-3xl font-bold text-accent">
             {events.filter((e) => new Date(e.fechaCaducidad) < new Date()).length}
@@ -54,11 +69,16 @@ export function EventsTab() {
 
       {/* Tabla de Eventos */}
       <div className="bg-card border border-border rounded-xl overflow-hidden shadow-sm">
-        <EventsTable />
+        {loading ? (
+          <div className="p-8 text-center text-muted-foreground">Cargando eventos...</div>
+        ) : (
+          <EventsTable onEditEvent={handleEditEvent} onDeleteEvent={handleDeleteEvent} />
+        )}
       </div>
 
-      {/* Modal de Registro */}
-      <EventRegistrationModal open={modalOpen} onOpenChange={setModalOpen} />
+      <EventRegistrationModal open={createModalOpen} onOpenChange={setCreateModalOpen} />
+      <EventEditModal open={editModalOpen} onOpenChange={setEditModalOpen} event={selectedEvent} />
+      <EventDeleteModal open={deleteModalOpen} onOpenChange={setDeleteModalOpen} event={selectedEvent} />
     </div>
   );
 }

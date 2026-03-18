@@ -1,11 +1,16 @@
 'use client';
 
-import { useEvents } from '@/context/events-context';
-import { Calendar, FileText, Download, Trash2 } from 'lucide-react';
+import { type Event, useEvents } from '@/context/events-context';
+import { Calendar, FileText, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
-export function EventsTable() {
-  const { events, deleteEvent } = useEvents();
+interface EventsTableProps {
+  onEditEvent: (event: Event) => void;
+  onDeleteEvent: (event: Event) => void;
+}
+
+export function EventsTable({ onEditEvent, onDeleteEvent }: EventsTableProps) {
+  const { events } = useEvents();
 
   if (events.length === 0) {
     return (
@@ -70,7 +75,7 @@ export function EventsTable() {
               {/* Fecha Inicio */}
               <td className="px-6 py-4">
                 <div className="flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-primary/60 flex-shrink-0" />
+                  <Calendar className="w-4 h-4 text-primary/60 shrink-0" />
                   <span className="text-sm text-muted-foreground">
                     {new Date(evento.fechaInicio).toLocaleDateString('es-BO')}
                   </span>
@@ -80,7 +85,7 @@ export function EventsTable() {
               {/* Fecha Caducidad */}
               <td className="px-6 py-4">
                 <div className="flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-primary/60 flex-shrink-0" />
+                  <Calendar className="w-4 h-4 text-primary/60 shrink-0" />
                   <span className="text-sm text-muted-foreground">
                     {new Date(evento.fechaCaducidad).toLocaleDateString('es-BO')}
                   </span>
@@ -119,12 +124,20 @@ export function EventsTable() {
               <td className="px-6 py-4">
                 <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                   <Button
-                    onClick={() => deleteEvent(evento.id)}
+                    onClick={() => onEditEvent(evento)}
                     size="sm"
-                    variant="ghost"
-                    className="text-destructive hover:bg-destructive/10"
+                    variant="outline"
+                  >
+                    <Pencil className="w-4 h-4" />
+                    Editar
+                  </Button>
+                  <Button
+                    onClick={() => onDeleteEvent(evento)}
+                    size="sm"
+                    variant="destructive"
                   >
                     <Trash2 className="w-4 h-4" />
+                    Eliminar
                   </Button>
                 </div>
               </td>

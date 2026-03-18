@@ -5,16 +5,23 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { AlertCircle, Upload, X, File } from 'lucide-react';
-import { useEvents, Event, EventFile } from '@/context/events-context';
+import { useEvents, EventFile } from '@/context/events-context';
 
 interface EventRegistrationModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-const ALLOWED_FILE_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/svg+xml'];
 const ALLOWED_EXTENSIONS = ['pdf', 'jpg', 'jpeg', 'png', 'svg'];
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+
+interface PendingFile {
+  id: string;
+  nombre: string;
+  tipo: string;
+  tamaño: number;
+  file: File;
+}
 
 export function EventRegistrationModal({
   open,
@@ -24,7 +31,7 @@ export function EventRegistrationModal({
   const [fechaInicio, setFechaInicio] = useState('');
   const [fechaCaducidad, setFechaCaducidad] = useState('');
   const [descripcion, setDescripcion] = useState('');
-  const [archivos, setArchivos] = useState<EventFile[]>([]);
+  const [archivos, setArchivos] = useState<PendingFile[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -50,18 +57,15 @@ export function EventRegistrationModal({
         continue;
       }
 
-      // Crear URL para el archivo
-      const url = URL.createObjectURL(file);
-
-      const newFile: EventFile = {
+      const newFile: PendingFile = {
         id: `${Date.now()}-${Math.random()}`,
         nombre: file.name,
         tipo: extension,
-        url,
         tamaño: file.size,
+        file,
       };
 
-      setArchivos([...archivos, newFile]);
+      setArchivos((prev) => [...prev, newFile]);
     }
 
     // Limpiar input
@@ -71,52 +75,87 @@ export function EventRegistrationModal({
   };
 
   const removeFile = (id: string) => {
-    setArchivos(archivos.filter((f) => f.id !== id));
+    setArchivos((prev) => prev.filter((f) => f.id !== id));
+  };
+
+  const uploadFileToBlob = async (file: PendingFile): Promise<Omit<EventFile, 'id'>> => {
+    const formData = new FormData();
+    formData.append('file', file.file);
+
+    const response = await fetch('/api/uploads', {
+      method: 'POST',
+      body: formData,
+    });
+
+    if (!response.ok) {
+      let message = `No se pudo subir ${file.nombre}`;
+      try {
+        const payload = await response.json();
+        if (payload?.message) {
+          message = payload.message;
+        }
+      } catch {
+        // Ignorado para mantener mensaje por defecto.
+      }
+      throw new Error(message);
+    }
+
+    const payload = (await response.json()) as {
+      nombre: string;
+      tipo: string;
+      url: string;
+      size: number;
+    };
+
+    return {
+      nombre: payload.nombre,
+      tipo: payload.tipo,
+      url: payload.url,
+      tamaño: payload.size,
+    };
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    setLoading(true);
 
     try {
       // Validaciones
       if (!nombre.trim()) {
         setError('El nombre del evento es requerido');
-        setLoading(false);
         return;
       }
 
       if (!fechaInicio) {
         setError('La fecha de inicio es requerida');
-        setLoading(false);
         return;
       }
 
       if (!fechaCaducidad) {
         setError('La fecha de caducidad es requerida');
-        setLoading(false);
         return;
       }
 
       if (new Date(fechaInicio) >= new Date(fechaCaducidad)) {
         setError('La fecha de caducidad debe ser posterior a la de inicio');
-        setLoading(false);
         return;
       }
 
-      // Crear evento
-      const nuevoEvento: Event = {
-        id: `evento-${Date.now()}`,
+      setLoading(true);
+
+      const uploadedFiles: Omit<EventFile, 'id'>[] = [];
+      for (const archivo of archivos) {
+        const uploaded = await uploadFileToBlob(archivo);
+        uploadedFiles.push(uploaded);
+      }
+
+      await addEvent({
         nombre: nombre.trim(),
         fechaInicio,
         fechaCaducidad,
         descripcion: descripcion.trim(),
-        archivos,
-        fechaRegistro: new Date().toLocaleDateString('es-BO'),
-      };
-
-      addEvent(nuevoEvento);
+        archivos: uploadedFiles,
+      });
 
       // Limpiar formulario
       setNombre('');
@@ -126,8 +165,8 @@ export function EventRegistrationModal({
       setArchivos([]);
       onOpenChange(false);
     } catch (err) {
-      setError('Error al registrar el evento. Intenta de nuevo.');
-      console.error(err);
+      const message = err instanceof Error ? err.message : 'Error al registrar el evento. Intenta de nuevo.';
+      setError(message);
     } finally {
       setLoading(false);
     }
@@ -240,7 +279,7 @@ export function EventRegistrationModal({
                     key={archivo.id}
                     className="flex items-center gap-3 p-3 bg-secondary/30 rounded-lg border border-primary/10"
                   >
-                    <File className="w-5 h-5 text-primary flex-shrink-0" />
+                    <File className="w-5 h-5 text-primary shrink-0" />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-foreground truncate">
                         {archivo.nombre}
@@ -265,7 +304,7 @@ export function EventRegistrationModal({
           {/* Error */}
           {error && (
             <div className="flex gap-3 p-4 bg-destructive/10 border border-destructive/30 rounded-lg">
-              <AlertCircle className="w-5 h-5 text-destructive flex-shrink-0 mt-0.5" />
+              <AlertCircle className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
               <p className="text-sm text-destructive">{error}</p>
             </div>
           )}
@@ -283,7 +322,7 @@ export function EventRegistrationModal({
             <Button
               type="submit"
               disabled={loading}
-              className="bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary/80"
+                className="bg-linear-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary/80"
             >
               {loading ? 'Registrando...' : 'Registrar Evento'}
             </Button>
