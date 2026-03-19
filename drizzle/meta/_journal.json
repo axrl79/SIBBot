@@ -15,6 +15,13 @@
       "when": 1773860427443,
       "tag": "0001_whole_tinkerer",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1773948561677,
+      "tag": "0002_known_fabian_cortez",
+      "breakpoints": true
     }
   ]
 }

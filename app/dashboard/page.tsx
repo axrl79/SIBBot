@@ -36,16 +36,16 @@ export default function DashboardPage() {
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="bg-primary text-primary-foreground shadow-md">
-        <div className="max-w-7xl mx-auto px-4 py-6 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-4 py-4 sm:py-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-3xl font-bold">SIB Dashboard</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold">SIB Dashboard</h1>
             <p className="text-primary-foreground/80 text-sm mt-1">
               Bienvenido, {user?.email}
             </p>
           </div>
           <Button
             onClick={handleLogout}
-            className="bg-primary-foreground text-primary hover:bg-primary-foreground/90"
+            className="w-full sm:w-auto bg-primary-foreground text-primary hover:bg-primary-foreground/90"
           >
             <LogOut className="w-4 h-4 mr-2" />
             Cerrar Sesión
@@ -54,22 +54,22 @@ export default function DashboardPage() {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 py-8">
+      <main className="max-w-7xl mx-auto px-4 py-4 sm:py-8">
         <Card className="shadow-lg border-primary/10">
-          <div className="p-6">
+          <div className="p-4 sm:p-6">
             <Tabs defaultValue="usuarios" className="w-full">
-              <TabsList className="grid w-full grid-cols-3 mb-6">
+              <TabsList className="grid w-full grid-cols-3 mb-4 sm:mb-6 h-auto gap-1 p-1">
                 <TabsTrigger value="usuarios" className="flex items-center gap-2">
                   <Users className="w-4 h-4" />
-                  Usuarios
+                  <span className="hidden sm:inline">Usuarios</span>
                 </TabsTrigger>
                 <TabsTrigger value="eventos" className="flex items-center gap-2">
                   <Calendar className="w-4 h-4" />
-                  Eventos
+                  <span className="hidden sm:inline">Eventos</span>
                 </TabsTrigger>
                 <TabsTrigger value="requisitos" className="flex items-center gap-2">
                   <FileText className="w-4 h-4" />
-                  Requisitos
+                  <span className="hidden sm:inline">Requisitos</span>
                 </TabsTrigger>
               </TabsList>
 

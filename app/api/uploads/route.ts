@@ -3,6 +3,7 @@ import { put } from '@vercel/blob';
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = new Set(['pdf', 'jpg', 'jpeg', 'png', 'svg', 'webp', 'gif']);
+const ALLOWED_FOLDERS = new Set(['events', 'requirements']);
 
 if (!process.env.BLOB_READ_WRITE_TOKEN) {
   console.warn('BLOB_READ_WRITE_TOKEN no esta configurada en las variables de entorno');
@@ -19,6 +20,11 @@ export async function POST(req: Request) {
 
     const formData = await req.formData();
     const file = formData.get('file');
+    const folderInput = formData.get('folder');
+    const folder =
+      typeof folderInput === 'string' && ALLOWED_FOLDERS.has(folderInput)
+        ? folderInput
+        : 'events';
 
     if (!(file instanceof File)) {
       return NextResponse.json({ message: 'Archivo invalido' }, { status: 400 });
@@ -39,7 +45,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const path = `events/${Date.now()}-${file.name.replace(/\s+/g, '-').substring(0, 100)}`;
+    const path = `${folder}/${Date.now()}-${file.name.replace(/\s+/g, '-').substring(0, 100)}`;
     const uploaded = await put(path, file, {
       access: 'public',
       addRandomSuffix: true,

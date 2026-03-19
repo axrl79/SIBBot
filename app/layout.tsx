@@ -4,6 +4,7 @@ import { Analytics } from '@vercel/analytics/next'
 import { AuthProvider } from '@/context/auth-context'
 import { UsersProvider } from '@/context/users-context'
 import { EventsProvider } from '@/context/events-context'
+import { RequirementsProvider } from '@/context/requirements-context'
 import './globals.css'
 
 const _geist = Geist({ subsets: ["latin"] });
@@ -43,8 +44,10 @@ export default function RootLayout({
         <AuthProvider>
           <UsersProvider>
             <EventsProvider>
-              {children}
-              <Analytics />
+              <RequirementsProvider>
+                {children}
+                <Analytics />
+              </RequirementsProvider>
             </EventsProvider>
           </UsersProvider>
         </AuthProvider>
